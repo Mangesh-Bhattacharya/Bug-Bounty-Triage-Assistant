@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bug Bounty Triage — researcher report pipeline</title>
+<meta name="description" content="Real-time bug bounty report triage: duplicate check, CVSS 3.1 scoring, lab reproduction checklist and ticket generation, entirely in your browser.">
+<link rel="stylesheet" href="static/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%2300a888' stroke-width='3'/></svg>">
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <h1>Bug Bounty Triage</h1>
+      <span class="tag">researcher report pipeline</span>
+    </div>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveText">live in browser</span></div>
+    <span class="spacer"></span>
+    <span class="chip demo" id="modeChip" title="No backend runs here and nothing is uploaded. Triage runs in your browser on synthetic sample reports; paste your own report in the intake panel.">demo <b>browser-only</b></span>
+    <span class="chip" id="engineChip">engine <b>rules</b></span>
+    <span class="chip" id="gateChip">dedupe gate <b>0.85</b></span>
+    <span class="chip" id="queueChip">queue <b>0</b></span>
+    <span class="chip" id="costChip">spend <b>$0</b></span>
+    <button class="ctl hot" id="btnDuplicate" title="Submit a report that duplicates an earlier synthetic report">inject duplicate</button>
+    <button class="ctl" id="btnUnique" title="Submit a unique synthetic report">unique report</button>
+    <button class="ctl" id="btnPause">pause feed</button>
+  </header>
+
+  <section class="flow">
+    <canvas id="flowCanvas" aria-label="Animated pipeline flow: reports travelling through intake, normalize, duplicate check, CVSS scoring, lab checklist, ticket"></canvas>
+    <div class="hint" id="scenarioCount"></div>
+  </section>
+
+  <section class="stats">
+    <div class="tile good">
+      <div class="k">analyst time saved</div>
+      <div class="v"><span id="statSaved">0</span><span class="u">%</span></div>
+      <div class="sub" id="statSavedSub">0 duplicates / 0 reports</div>
+    </div>
+    <div class="tile">
+      <div class="k">reports triaged</div>
+      <div class="v" id="statRate">0</div>
+      <div class="sub">this session</div>
+    </div>
+    <div class="tile">
+      <div class="k">average CVSS 3.1</div>
+      <div class="v"><span id="statP95">0</span><span class="u">/10</span></div>
+      <div class="sub">scored reports only</div>
+    </div>
+    <div class="tile" id="tileInj">
+      <div class="k">duplicates caught</div>
+      <div class="v" id="statInj">0</div>
+      <div class="sub" id="statInjSub">0 possible duplicates</div>
+    </div>
+    <div class="tile">
+      <div class="k">tickets ready</div>
+      <div class="v" id="statInc">0</div>
+      <div class="sub" id="statIncSub">0% report completeness</div>
+    </div>
+  </section>
+
+  <main>
+    <section class="panel">
+      <div class="phead">
+        <h2>Live triage stream</h2>
+        <span class="count" id="streamCount">0 shown</span>
+        <span class="spacer"></span>
+        <div class="filters">
+          <button class="f on" data-sev="all">all</button>
+          <button class="f" data-sev="critical">critical</button>
+          <button class="f" data-sev="high">high</button>
+          <button class="f" data-sev="medium">medium</button>
+          <button class="f" data-sev="duplicate">duplicate</button>
+        </div>
+      </div>
+      <div class="scroll" id="stream"><div class="empty">waiting for reports…</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="widget intake">
+        <h3>Try it — paste a researcher report</h3>
+        <textarea id="intake" aria-label="Researcher report, JSON or Markdown" placeholder='{"title":"...","asset":"https://lab.example.test/...","vuln_type":"Stored XSS","cvss31":"CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N"}'></textarea>
+        <div class="err" id="intakeError" role="alert"></div>
+        <div class="rowbtns">
+          <button class="ctl" id="btnSample">load synthetic sample</button>
+          <button class="ctl" id="btnClear">clear</button>
+        </div>
+      </div>
+      <div class="widget">
+        <h3>Severity distribution</h3>
+        <div class="dist" id="dist"></div>
+      </div>
+      <div class="widget">
+        <h3>Top vulnerability types</h3>
+        <div class="tech" id="tech"><div class="empty">no reports triaged yet</div></div>
+      </div>
+      <div class="phead" style="border-top:1px solid var(--ring)">
+        <h2>Ticket queue</h2>
+        <span class="count" id="incCount">0</span>
+      </div>
+      <div class="scroll" id="incidents" style="padding:0 20px">
+        <div class="empty">no tickets yet</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Report detail">
+  <div class="dhead" id="dHead"></div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+
+<button id="closeDrawer" style="display:none"></button>
+<script src="static/js/triage.js"></script>
+<script type="module" src="static/js/app.js"></script>
+</body>
+</html>
