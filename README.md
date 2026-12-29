@@ -89,22 +89,27 @@ MIT. See `LICENSE`.
 
 ## Live demo (browser, no backend)
 
-`demo/` is a deploy-ready static site: paste a researcher report (JSON or
-Markdown) and duplicate check, CVSS 3.1 score, lab checklist, remediation
-steps, and ticket preview update in real time, entirely in the browser.
-Nothing is uploaded or stored.
+The dashboard demo mirrors the PRISM alert pipeline layout: header chips,
+animated flow canvas (intake, normalize, dedupe gate, CVSS score, lab
+checklist, ticket), stat tiles, live triage stream with severity filters,
+severity distribution, top vulnerability types, ticket queue, and a detail
+drawer. Synthetic reports replay through the real browser triage logic, and
+you can paste your own researcher report (JSON or Markdown) in the intake
+panel for real-time duplicate check, CVSS 3.1 score, lab checklist, and
+ticket preview. Nothing is uploaded or stored.
 
 Try locally:
 
 ```bash
-cd demo && python3 -m http.server 8000
+python scripts/serve.py
 # open http://localhost:8000
 ```
 
-Publish on GitHub Pages (owner step, after pushing): repository
-Settings -> Pages -> Deploy from branch -> `main` / root, then the demo is at
-`https://<username>.github.io/bug-bounty-triage-assistant/demo/`, or copy
-`demo/` contents to a `gh-pages` branch root. No build step, no API keys.
+Publish on GitHub Pages: `.github/workflows/pages.yml` runs the tests and
+deploys `web/` on every push to `main`, giving
+`https://<username>.github.io/Bug-Bounty-Triage-Assistant/`. The simpler
+single-page demo in `demo/` still works with
+`cd demo && python3 -m http.server 8000`.
 
 There is no FastAPI service in this project; the Python CLI is the backend
 option (`python cli.py triage ...`). The static demo mirrors its duplicate,
