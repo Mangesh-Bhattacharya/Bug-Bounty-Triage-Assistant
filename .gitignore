@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+ticket.md
+ticket.json
+.pytest_cache/

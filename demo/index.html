@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bug Bounty Triage AI-Assistant — Live Demo</title>
+<meta name="description" content="Paste a researcher report and get duplicate check, CVSS 3.1 score, lab checklist and ticket preview — entirely in your browser.">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#111c30;--line:#24365a;--text:#e8eef8;--muted:#9db0cc;--accent:#2dd4bf;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header,main{max-width:1100px;margin:auto;padding:24px}h1{margin:.2em 0}.sub{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+textarea{width:100%;min-height:340px;background:#0a0f1c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,monospace}
+button{background:var(--accent);border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;margin:8px 8px 0 0}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
+pre{white-space:pre-wrap;background:#0a0f1c;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:420px;overflow:auto}
+.warn{color:var(--warn)}li{margin:.35em 0}.score{font-size:2rem;font-weight:800}
+</style></head><body>
+<header><span class="badge">Live demo · runs 100% in your browser</span>
+<h1>Bug Bounty Triage AI-Assistant</h1>
+<p class="sub">Paste a researcher report (JSON or Markdown). Duplicate check, CVSS 3.1 score, lab reproduction checklist and ticket preview update in real time. Nothing is uploaded, stored, or sent anywhere.</p>
+<p class="warn">Defensive triage only: synthetic/lab reports. This tool never contacts or exploits a target.</p></header>
+<main><div class="grid">
+<section class="card"><h2>Researcher report</h2>
+<textarea id="input" aria-label="Researcher report"></textarea>
+<button id="sample">Load synthetic sample</button>
+<button id="clear" class="secondary">Clear</button>
+<p id="error" class="warn" role="alert"></p></section>
+<section class="card"><h2>Real-time triage</h2>
+<p><strong>Disposition:</strong> <span id="disposition">—</span></p>
+<p><strong>Duplicate check:</strong> <span id="dup">—</span></p>
+<p><strong>CVSS 3.1</strong></p><div class="score" id="score">—</div>
+<p><strong>Report completeness:</strong> <span id="complete">—</span></p>
+<h3>Lab reproduction checklist</h3><ul id="checklist"></ul>
+<h3>Remediation steps</h3><ul id="fix"></ul></section>
+</div>
+<section class="card" style="margin-top:16px"><h2>Ticket preview</h2>
+<pre id="ticket">Paste a report to generate a ticket.</pre>
+<button id="copy">Copy ticket</button><button id="download" class="secondary">Download ticket.md</button></section>
+<p class="sub">Built by Mangesh Bhattacharya · Duplicate verdicts need analyst confirmation · CVSS 4.0 estimate available in the Python CLI; verify final scores with FIRST.</p>
+</main>
+<script src="triage.js"></script>
+<script>
+const $=id=>document.getElementById(id); let lastTicket="";
+function render(){
+  const text=$("input").value.trim(); $("error").textContent="";
+  if(!text){$("ticket").textContent="Paste a report to generate a ticket.";return;}
+  try{
+    const report=BBTriage.parseReport(text), r=BBTriage.triage(report);
+    $("disposition").textContent=r.disposition;
+    $("dup").textContent=r.duplicate.verdict+" (best similarity "+r.duplicate.best_similarity+")";
+    $("score").textContent=r.cvss31?r.cvss31.score+" "+r.cvss31.severity:"Not scored";
+    $("complete").textContent=r.checklist.completeness+"%";
+    $("checklist").innerHTML=r.checklist.items.map(i=>"<li>"+i+"</li>").join("");
+    $("fix").innerHTML=r.remediation.map(i=>"<li>"+i+"</li>").join("");
+    lastTicket=r.ticket; $("ticket").textContent=r.ticket;
+    if(r.cvss_error) $("error").textContent=r.cvss_error;
+  }catch(e){$("error").textContent=e.message;}
+}
+$("input").addEventListener("input",render);
+$("sample").onclick=()=>{$("input").value=JSON.stringify(BBTriage.SAMPLE_REPORT,null,2);render();};
+$("clear").onclick=()=>{$("input").value="";render();};
+$("copy").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(lastTicket);
+$("download").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lastTicket],{type:"text/markdown"}));a.download="ticket.md";a.click();};
+$("sample").click();
+</script></body></html>
